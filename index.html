@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Poly String Stiffness</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column — summary, two bar panels side by side (stack on phone), then the full table and notes */
+:root{
+  --bg:#f6f7f4; --surface:#ffffff; --fg:#1d2420; --muted:#5f6b64; --line:#dde2dc;
+  --twu:#2f6f8f; --rp:#b0682b; --miss:#c3c9c3; --sub:#2f6f8f33;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131715; --surface:#1b201d; --fg:#e6ebe7; --muted:#9aa59e; --line:#2c332f;
+  --twu:#6fb3d4; --rp:#e09a5c; --miss:#3d4540; --sub:#6fb3d433; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131715; --surface:#1b201d; --fg:#e6ebe7; --muted:#9aa59e; --line:#2c332f;
+  --twu:#6fb3d4; --rp:#e09a5c; --miss:#3d4540; --sub:#6fb3d433; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+main{max-width:1040px;margin:0 auto;display:grid;gap:28px}
+h1{font-size:1.7rem;font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 4px}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 18px 12px;min-width:0}
+.panel .unit{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:10px}
+svg text{font-family:var(--sans);fill:var(--fg)}
+svg .num{font-family:var(--mono);font-size:11px}
+svg .lab{font-size:12px}
+svg .axis{fill:var(--muted);font-size:10px;font-family:var(--mono)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+.sub{color:var(--muted);font-size:12px}
+.flag{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:10px;background:var(--sub);color:var(--fg);margin-left:4px;white-space:nowrap}
+.none{color:var(--muted)}
+.notes{display:grid;gap:10px}
+.notes li{margin-bottom:6px;max-width:80ch}
+a{color:var(--twu)}
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:8px">
+    <h1>Poly String Stiffness</h1>
+    <p class="lede">Lab stiffness for the 25 strings on Duke's list, from Tennis Warehouse University (TWU) and Racketpedia. Default gauge 1.25 mm. Collected 1 Dec 2026. Lower = softer.</p>
+  </header>
+
+  <section class="panels">
+    <div class="panel">
+      <h2>TWU dynamic stiffness</h2>
+      <div class="unit">lb/in · higher = stiffer</div>
+      <svg id="twu" role="img" aria-label="TWU stiffness bar chart"></svg>
+      <div class="key"><span><span class="sw" style="background:var(--twu)"></span>1.25 mm</span><span><span class="sw" style="background:var(--twu);opacity:.45"></span>other gauge</span></div>
+    </div>
+    <div class="panel">
+      <h2>Racketpedia average static stiffness</h2>
+      <div class="unit">kg/mm, 15–30 kg load · higher = stiffer</div>
+      <svg id="rp" role="img" aria-label="Racketpedia stiffness bar chart"></svg>
+      <div class="key"><span><span class="sw" style="background:var(--rp)"></span>1.25 mm</span><span><span class="sw" style="background:var(--rp);opacity:.45"></span>other gauge</span><span><span class="sw" style="background:var(--miss)"></span>no data</span></div>
+    </div>  </section>
+
+  <section class="panel">
+    <h2>TWU vs Racketpedia</h2>
+    <div class="unit">x: TWU dynamic, lb/in · y: Racketpedia static, kg/mm · strings in both sources</div>
+    <svg id="sc" role="img" aria-label="Scatter plot of TWU stiffness against Racketpedia stiffness"></svg>
+    <div class="key"><span><span class="sw" style="background:var(--fg);border-radius:50%"></span>same gauge in both sources</span><span><span class="sw" style="border:1.5px solid var(--fg);border-radius:50%;box-sizing:border-box"></span>TWU tested another gauge (shown in label)</span></div>
+    <p class="sub" style="margin-top:8px">If the two tests agreed, points would rise left to right. They mostly do. The exceptions are Mach10, mid-pack on TWU but joint-softest on Racketpedia, and RPM Team, among the stiffest on TWU but below average on Racketpedia.</p>
+  </section>
+
+  <section>
+    <h2 style="margin-bottom:10px">Data table</h2>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </section>
+
+  <section class="notes">
+    <h2>Which number to trust</h2>
+    <div class="tablewrap"><table style="min-width:520px">
+      <thead><tr><th></th><th>TWU (lb/in)</th><th>Racketpedia (kg/mm)</th></tr></thead>
+      <tbody>
+        <tr><td>Test</td><td>String is hit hard at playing tension</td><td>String is pulled slowly from 15 to 30 kg</td></tr>
+        <tr><td>Speed</td><td>Milliseconds, like ball contact</td><td>Seconds</td></tr>
+        <tr><td>Tells you</td><td>How the string feels at impact</td><td>How much it stretches when pulled</td></tr>
+      </tbody>
+    </table></div>
+    <ul style="margin:0;padding-left:20px">
+      <li><b>Rely on TWU for feel.</b> Its test matches ball contact. Higher means firmer, more control, less pocketing and more shock to the arm. Use Racketpedia as a cross-check, or as a rough guide where TWU has no data.</li>
+      <li><b>Why the rankings differ:</b> polyester gets stiffer when loaded fast, and by different amounts per string. Mach10 stretches easily when pulled slowly (joint-softest on Racketpedia, with ReString Slap) but is mid-pack at impact speed (TWU). On court it should play closer to TWU.</li>
+      <li><b>Both test fresh string.</b> Poly stiffens and goes dead with play, so how a string feels after a few hours depends more on tension holding. See TWU's tension-loss column: Poly Tour Pro loses 47%, 4G 21%.</li>
+      <li><b>Small gaps are ties.</b> Batches vary by up to ~15% (see Focus Hex below), so treat TWU differences under about 10 lb/in as equal.</li>
+    </ul>
+    <h2 style="margin-top:8px">Reading the numbers</h2>
+    <ul style="margin:0;padding-left:20px">
+      <li><b>Racketpedia's free values are coarse</b> (steps of about 0.05 kg/mm), so several strings tie at 1.00 or 1.05. Its premium sheets add dynamic stiffness and a TWU-style lb/in figure (Lynx Tour 1.25 shows 230 lb/in there vs TWU's 218).</li>
+      <li><b>Thinner is softer.</b> Within one model, stepping 1.30 → 1.25 drops TWU stiffness by about 10–30 lb/in (Lynx Tour 229 → 218, 4G 287 → 259). Values marked with the gauge flag are therefore likely a little high (1.30) or low (1.20) against your 1.25 setup.</li>
+      <li><b>MSV Focus Hex has no 1.25 mm gauge</b>, so it is shown at 1.23 mm. Its numbers vary by batch: TWU has the 1.27 mm at only 186 lb/in, softer than the 1.23 mm, and Racketpedia has the 2024 fluo-green 1.23 mm at 1.25 kg/mm against 1.15 for the 2018 black.</li>
+      <li><b>Gaps:</b> TWU has not tested ReString or Focus Hex Ultra. Neither source has Luxilon 4G 1.20 or Confidential Soft 1.25 on Racketpedia.</li>
+    </ul>
+    <p class="sub">Sources: <a href="https://twu.tennis-warehouse.com/learning_center/comparestrings.php">TWU Compare Strings</a> · <a href="https://www.racketpedia.com/en-GB/tennis-strings">Racketpedia Strings Lab</a> (free data sheets).</p>
+  </section>
+</main>
+
+<script>
+// s = string, sh = cross-section shape (Racketpedia sheets; Confidential Soft from Tennis Warehouse), g = requested gauge, twu = [lb/in, gauge tested, tension loss %], rp = [kg/mm, gauge tested, test date]
+const D=[
+ {s:"Luxilon 4G",sh:"Round",g:"1.25",twu:[259,"1.25",21],rp:[1.18,"1.25","Jan 2018"]},
+ {s:"Luxilon 4G",sh:"Round",g:"1.20",twu:null,rp:null},
+ {s:"Head Lynx Tour",sh:"6-sided",g:"1.25",twu:[218,"1.25",24],rp:[1.05,"1.25","Dec 2019"]},
+ {s:"Head Lynx Tour",sh:"6-sided",g:"1.20",twu:null,rp:[1.00,"1.20","Nov 2026"]},
+ {s:"Solinco Hyper-G",sh:"5-sided",g:"1.25",twu:[218,"1.25",25],rp:[1.10,"1.25","Mar 2018"]},
+ {s:"Solinco Hyper-G Round",sh:"Round",g:"1.25",twu:[226,"1.30",32],rp:[1.00,"1.25","Oct 2026"]},
+ {s:"Solinco Confidential",sh:"5-sided",g:"1.25",twu:[222,"1.30",22],rp:[1.00,"1.25","Mar 2020"]},
+ {s:"Solinco Mach10",sh:"5-sided",g:"1.25",twu:[222,"1.30",27],rp:[0.75,"1.25","Apr 2025"]},
+ {s:"Head Hawk Touch",sh:"Round",g:"1.25",twu:[196,"1.20",32],rp:[1.05,"1.25","Jan 2018"]},
+ {s:"Solinco Confidential Soft",sh:"5-sided",g:"1.25",twu:[194,"1.25",28],rp:null},
+ {s:"Yonex Poly Tour Pro",sh:"Round",g:"1.25",twu:[181,"1.25",47],rp:[1.05,"1.25","Jan 2018"]},
+ {s:"ReString Zero",sh:"6-sided",g:"1.23",twu:null,rp:[1.05,"1.23","Nov 2022"]},
+ {s:"ReString Sync",sh:"Round",g:"1.25",twu:null,rp:[0.95,"1.25","Sep 2024"]},
+ {s:"ReString Sync",sh:"Round",g:"1.20",twu:null,rp:[0.85,"1.20","Sep 2024"]},
+ {s:"MSV Focus Hex",sh:"6-sided",g:"1.23",twu:[219,"1.23",29],rp:[1.15,"1.23","Feb 2018"]},
+ {s:"MSV Focus Hex Ultra",sh:"6-sided",g:"1.25",twu:null,rp:[0.92,"1.25","Mar 2018"]},
+ {s:"Solinco Tour Bite",sh:"5-sided",g:"1.25",twu:[238,"1.25",25],rp:[1.12,"1.25","Jan 2018"]},
+ {s:"Solinco Tour Bite Soft",sh:"5-sided",g:"1.25",twu:[192,"1.25",30],rp:[0.85,"1.25","Jul 2020"]},
+ {s:"Babolat RPM Blast",sh:"8-sided",g:"1.25",twu:[234,"1.25",33],rp:[1.18,"1.25","Jan 2018"]},
+ {s:"ReString Slap",sh:"6-sided",g:"1.23",twu:null,rp:[0.75,"1.23","Jun 2026"]},
+ {s:"Luxilon 4G Soft",sh:"Round",g:"1.25",twu:[217,"1.25",26],rp:[1.13,"1.25","Jan 2018"]},
+ {s:"Babolat RPM Team",sh:"8-sided",g:"1.25",twu:[245,"1.25",23],rp:[0.97,"1.25","Apr 2018"]},
+ {s:"Yonex Poly Tour Force",sh:"Round",g:"1.25",twu:[173,"1.25",33],rp:[0.85,"1.25","Apr 2026"]},
+ {s:"Tecnifibre Razor Code",sh:"Round",g:"1.25",twu:[229,"1.25",30],rp:[1.28,"1.25","Jan 2018"]},
+ {s:"Tecnifibre Razor Soft",sh:"Round",g:"1.25",twu:[212,"1.25",33],rp:[1.15,"1.25","Jan 2024"]},
+];
+
+function bars(id,key,lo,hi,step,fmt,col){
+  const rows=[...D].sort((a,b)=>((b[key]?.[0]??-1)-(a[key]?.[0]??-1)));
+  const W=500,L=190,R=44,rowH=24,top=6,H=top+rows.length*rowH+22;
+  const x=v=>L+(v-lo)/(hi-lo)*(W-L-R);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg">`;
+  for(let t=lo;t<=hi+1e-9;t+=step){const X=x(t);
+    s+=`<line x1="${X}" x2="${X}" y1="${top}" y2="${H-20}" stroke="var(--line)" stroke-width="1"/>`+
+       `<text class="axis" x="${X}" y="${H-6}" text-anchor="middle">${fmt(t)}</text>`;}
+  rows.forEach((d,i)=>{const y=top+i*rowH, v=d[key];
+    s+=`<text class="lab" x="${L-8}" y="${y+rowH/2+4}" text-anchor="end">${d.s} ${v?v[1]:d.g}</text>`;
+    if(!v){s+=`<rect x="${L}" y="${y+5}" width="${W-L-R}" height="${rowH-10}" fill="var(--miss)" opacity=".35" rx="2"/>`+
+      `<text class="num" x="${L+6}" y="${y+rowH/2+4}" fill="var(--muted)" style="fill:var(--muted)">not tested</text>`;return;}
+    const sub=v[1]!=="1.25";
+    s+=`<rect x="${L}" y="${y+5}" width="${x(v[0])-L}" height="${rowH-10}" fill="${col}" opacity="${sub?.45:1}" rx="2"/>`+
+       `<text class="num" x="${x(v[0])+5}" y="${y+rowH/2+4}">${fmt(v[0])}</text>`;});
+  return s+"</svg>";
+}
+document.getElementById("twu").outerHTML=bars("twu","twu",150,270,30,v=>Math.round(v),"var(--twu)");
+document.getElementById("rp").outerHTML=bars("rp","rp",0.5,1.3,0.2,v=>v.toFixed(2),"var(--rp)");
+// Scatter: label offsets [dx, dy, anchor] keyed by string name, set by hand to keep labels apart
+(function(){
+  const off={"Luxilon 4G":[-10,4,"end"],"Solinco Hyper-G":[10,4,"start"],"Head Lynx Tour":[10,4,"start"],
+    "Solinco Hyper-G Round":[10,4,"start"],"Solinco Confidential":[0,20,"middle"],"Solinco Mach10":[10,4,"start"],
+    "MSV Focus Hex":[10,4,"start"],"Head Hawk Touch":[0,-11,"middle"],"Yonex Poly Tour Pro":[0,22,"middle"],
+    "Luxilon 4G Soft":[-10,14,"end"],"Tecnifibre Razor Soft":[-10,-2,"end"],"Yonex Poly Tour Force":[0,20,"middle"],"Babolat RPM Team":[0,20,"middle"]};
+  const pts=D.filter(d=>d.twu&&d.rp);
+  const W=640,H=370,L=58,R=24,T=16,B=48,x0=170,x1=270,y0=0.7,y1=1.32;
+  const x=v=>L+(v-x0)/(x1-x0)*(W-L-R), y=v=>H-B-(v-y0)/(y1-y0)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg">`;
+  for(let t=x0;t<=x1;t+=20) s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text class="axis" x="${x(t)}" y="${H-B+16}" text-anchor="middle">${t}</text>`;
+  for(let t=0.7;t<=1.3001;t+=0.1) s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text class="axis" x="${L-8}" y="${y(t)+3}" text-anchor="end">${t.toFixed(2)}</text>`;
+  s+=`<text class="axis" x="${(L+W-R)/2}" y="${H-8}" text-anchor="middle">TWU lb/in → stiffer</text>`+
+     `<text class="axis" transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">Racketpedia kg/mm → stiffer</text>`;
+  for(const d of pts){
+    const X=x(d.twu[0]),Y=y(d.rp[0]),mixed=d.twu[1]!==d.rp[1],o=off[d.s]||[10,4,"start"];
+    s+=mixed?`<circle cx="${X}" cy="${Y}" r="5.5" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.8"/>`
+            :`<circle cx="${X}" cy="${Y}" r="6" fill="var(--fg)"/>`;
+    const lab=d.s.replace(/^(Solinco|Head|Yonex|Luxilon|MSV|Babolat|Tecnifibre) /,"")+(mixed?` (TWU ${d.twu[1]})`:"");
+    s+=`<text class="lab" x="${X+o[0]}" y="${Y+o[1]}" text-anchor="${o[2]}">${lab}</text>`;
+  }
+  document.getElementById("sc").outerHTML=s+"</svg>";
+})();
+
+const cell=(v,g,i,f)=>!v?`<td class="n none">—</td>`:`<td class="n">${f(v[i])}${i===0&&v[1]!==g?`<span class="flag">${v[1]} mm</span>`:""}</td>`;
+let h=`<thead><tr><th>String</th><th>Shape</th><th class="n">Gauge</th><th class="n">TWU stiffness<br>lb/in</th><th class="n">TWU tension loss<br>%</th><th class="n">Racketpedia static<br>kg/mm</th><th>Racketpedia test</th></tr></thead><tbody>`;
+for(const d of [...D].sort((a,b)=>a.s.localeCompare(b.s)||b.g.localeCompare(a.g))){
+  h+=`<tr><td>${d.s}</td><td>${d.sh}</td><td class="n">${d.g}</td>`+cell(d.twu,d.g,0,v=>v)+
+     (d.twu?`<td class="n">${d.twu[2]}</td>`:`<td class="n none">—</td>`)+
+     cell(d.rp,d.g,0,v=>v.toFixed(2))+`<td class="sub">${d.rp?d.rp[2]:"not listed"}</td></tr>`;
+}
+document.getElementById("tbl").innerHTML=h+"</tbody>";
+</script>
+</body>
+</html>
